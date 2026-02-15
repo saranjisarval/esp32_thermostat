@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="10">
+    <title>ESP32 Thermostat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 25px;
+        }
+        
+        .status-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+        
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .status-row:last-child {
+            border-bottom: none;
+        }
+        
+        .status-label {
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .status-value {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .temp-large {
+            font-size: 36px;
+            color: #667eea;
+        }
+        
+        .status-heating {
+            color: #e74c3c;
+        }
+        
+        .status-idle {
+            color: #3498db;
+        }
+        
+        .status-disabled {
+            color: #95a5a6;
+        }
+        
+        .controls-section {
+            margin-bottom: 20px;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 10px;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        input[type="number"] {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+        
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+            width: 100%;
+        }
+        
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+        
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+            width: 100%;
+        }
+        
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+        
+        .btn-success {
+            background: #27ae60;
+            color: white;
+            width: 100%;
+        }
+        
+        .btn-success:hover {
+            background: #229954;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 15px;
+            font-size: 12px;
+            color: #999;
+            background: #f8f9fa;
+        }
+        
+        .refresh-note {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #1976d2;
+            margin-top: 15px;
+            text-align: center;
+        }
+        
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .temp-large {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌡️ Thermostat Control</h1>
+            <p>ESP32 Smart Heating System</p>
+        </div>
+        
+        <div class="content">
+            <!-- Status Section -->
+            <div class="status-section">
+                <div class="status-row">
+                    <span class="status-label">Current Temperature</span>
+                    <span class="status-value temp-large">%CURRENT_TEMP%°C</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">Target Temperature</span>
+                    <span class="status-value">%TARGET_TEMP%°C</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">Heater Status</span>
+                    <span class="status-value status-%STATUS_CLASS%">%HEATER_STATUS%</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">System</span>
+                    <span class="status-value">%SYSTEM_STATE%</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">Uptime</span>
+                    <span class="status-value">%UPTIME%</span>
+                </div>
+            </div>
+            
+            <!-- Controls Section -->
+            <div class="controls-section">
+                <div class="control-group">
+                    <label>Set Target Temperature</label>
+                    <form action="/set_target" method="GET">
+                        <div class="input-group">
+                            <input 
+                                type="number" 
+                                name="temp" 
+                                value="%TARGET_TEMP%" 
+                                min="15" 
+                                max="30" 
+                                step="0.5"
+                                required
+                            >
+                            <button type="submit" class="btn-primary">Set</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="control-group">
+                    <label>System Control</label>
+                    <form action="/toggle" method="GET">
+                        <button type="submit" class="btn-%TOGGLE_CLASS%">
+                            %TOGGLE_TEXT%
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- Optional: Boost Mode -->
+                <!--
+                <div class="control-group">
+                    <label>Boost Heating (30 minutes)</label>
+                    <form action="/boost" method="GET">
+                        <button type="submit" class="btn-secondary">
+                            Start Boost
+                        </button>
+                    </form>
+                </div>
+                -->
+            </div>
+            
+            <div class="refresh-note">
+                ℹ️ Page auto-refreshes every 10 seconds
+            </div>
+        </div>
+        
+        <div class="footer">
+            ESP32 Thermostat v1.0 | %FREE_HEAP% KB free
+        </div>
+    </div>
+</body>
+</html>
